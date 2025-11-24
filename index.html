@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Computer Quiz – 3 Levels</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f2f2;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .container {
+            background: #fff;
+            width: 90%;
+            max-width: 600px;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        }
+        h1, h2 {
+            text-align: center;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .easy { background: #a8e6cf; }
+        .hard { background: #ffd3b6; }
+        .veryhard { background: #ffaaa5; }
+        .option { background: #dcdcdc; }
+        #quiz-box { display: none; }
+        #timer {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ff4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Computer Quiz</h1>
+
+        <div id="level-box">
+            <h2>Select Level</h2>
+            <button class="easy" onclick="startQuiz('easy')">Level 1 – Easy</button>
+            <button class="hard" onclick="startQuiz('hard')">Level 2 – Hard</button>
+            <button class="veryhard" onclick="startQuiz('veryhard')">Level 3 – Very Hard</button>
+        </div>
+
+        <div id="quiz-box">
+            <h3 id="timer"></h3>
+            <h2 id="question"></h2>
+            <div id="options"></div>
+        </div>
+
+        <div id="result-box" style="display:none; text-align:center;">
+            <h2>Your Score:</h2>
+            <h1 id="score"></h1>
+            <button onclick="location.reload()">Restart</button>
+        </div>
+    </div>
+
+<script>
+let currentLevel = "";
+let currentQuestion = 0;
+let score = 0;
+let timer;
+let timeLeft = 10;
+
+// =====================
+// QUIZ QUESTIONS
+// =====================
+const quiz = {
+    easy: [
+        { q: "What does CPU stand for?", o: ["Central Process Unit", "Central Processing Unit", "Computer Power Unit", "Control Program Unit"], a: 1 },
+        { q: "Which device is used to type?", o: ["Mouse", "Keyboard", "Monitor", "Speaker"], a: 1 },
+        { q: "Which is an output device?", o: ["Keyboard", "Scanner", "Monitor", "Pendrive"], a: 2 },
+        { q: "Which is the brain of the computer?", o: ["RAM", "CPU", "Mouse", "Monitor"], a: 1 },
+        { q: "What does RAM store?", o: ["Permanent data", "Temporary data", "Sound", "Graphics only"], a: 1 },
+        { q: "Which one is software?", o: ["Mouse", "Windows", "Keyboard", "Printer"], a: 1 },
+        { q: "Which one is an input device?", o: ["Monitor", "Speaker", "Scanner", "CPU"], a: 2 },
+        { q: "Full form of USB?", o: ["Universal Service Bus", "Universal Serial Bus", "United Serial Board", "User System Backup"], a: 1 },
+        { q: "What is the shortcut for copy?", o: ["Ctrl + C", "Ctrl + V", "Ctrl + X", "Ctrl + Z"], a: 0 },
+        { q: "What is used to browse the internet?", o: ["Browser", "Folder", "File", "Paint"], a: 0 }
+    ],
+
+    hard: [
+        { q: "Which protocol is used for web pages?", o: ["FTP", "HTTP", "SMTP", "POP3"], a: 1 },
+        { q: "1 Byte = ?", o: ["4 bits", "2 bits", "8 bits", "16 bits"], a: 2 },
+        { q: "Which memory is fastest?", o: ["Hard Disk", "Cache", "RAM", "ROM"], a: 1 },
+        { q: "Ubuntu is a type of?", o: ["Application", "Browser", "Operating System", "Programming Language"], a: 2 },
+        { q: "Binary number of 10?", o: ["1010", "1001", "1111", "1100"], a: 0 },
+        { q: "What does ALU do?", o: ["Stores data", "Performs calculations", "Shows output", "Controls memory"], a: 1 },
+        { q: "Which is NOT a programming language?", o: ["Python", "Java", "C++", "HTML"], a: 3 },
+        { q: "Which company created Windows?", o: ["Apple", "Microsoft", "Google", "IBM"], a: 1 },
+        { q: "What is firewall used for?", o: ["Increase speed", "Protect network", "Shutdown PC", "Backup files"], a: 1 },
+        { q: "LAN stands for?", o: ["Local Area Network", "Line Access Net", "Long Area Node", "Local Active Net"], a: 0 }
+    ],
+
+    veryhard: [
+        { q: "IPv6 address size?", o: ["32-bit", "64-bit", "128-bit", "256-bit"], a: 2 },
+        { q: "Who invented the computer?", o: ["Newton", "Charles Babbage", "Alan Turing", "Edison"], a: 1 },
+        { q: "SSH uses which port?", o: ["21", "22", "23", "80"], a: 1 },
+        { q: "Which is not an OS?", o: ["Unix", "Linux", "Oracle", "Windows"], a: 2 },
+        { q: "What kind of language is Assembly?", o: ["Low-level", "High-level", "Machine", "Script"], a: 0 },
+        { q: "SQL is used for?", o: ["Styling pages", "Designing apps", "Managing databases", "Making animation"], a: 2 },
+        { q: "Which company made the first CPU?", o: ["AMD", "Intel", "IBM", "Nvidia"], a: 1 },
+        { q: "What is Virtual Memory?", o: ["RAM replacement", "Fake storage", "Using disk as RAM", "Cloud storage"], a: 2 },
+        { q: "What does compiler do?", o: ["Store code", "Convert code to machine language", "Debug errors", "Run apps"], a: 1 },
+        { q: "Which RAID gives both speed & safety?", o: ["RAID 0", "RAID 1", "RAID 5", "RAID 6"], a: 2 }
+    ]
+};
+
+// =====================
+// QUIZ FUNCTIONS
+// =====================
+
+function startQuiz(level) {
+    currentLevel = level;
+    document.getElementById("level-box").style.display = "none";
+    document.getElementById("quiz-box").style.display = "block";
+    currentQuestion = 0;
+    score = 0;
+    loadQuestion();
+}
+
+function startTimer() {
+    clearInterval(timer);
+    timeLeft = 10;
+    document.getElementById("timer").innerText = "Time Left: " + timeLeft + "s";
+
+    timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").innerText = "Time Left: " + timeLeft + "s";
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            nextQuestion();
+        }
+    }, 1000);
+}
+
+function loadQuestion() {
+    let qset = quiz[currentLevel];
+    document.getElementById("question").innerText = qset[currentQuestion].q;
+
+    let optionBox = document.getElementById("options");
+    optionBox.innerHTML = "";
+
+    qset[currentQuestion].o.forEach((opt, index) => {
+        let btn = document.createElement("button");
+        btn.className = "option";
+        btn.innerText = opt;
+        btn.onclick = () => { check(index); nextQuestion(); };
+        optionBox.appendChild(btn);
+    });
+
+    startTimer();
+}
+
+function check(selected) {
+    let answer = quiz[currentLevel][currentQuestion].a;
+    if (selected === answer) score++;
+}
+
+function nextQuestion() {
+    clearInterval(timer);
+    currentQuestion++;
+
+    if (currentQuestion === 10) {
+        showResult();
+    } else {
+        loadQuestion();
+    }
+}
+
+function showResult() {
+    document.getElementById("quiz-box").style.display = "none";
+    document.getElementById("result-box").style.display = "block";
+    document.getElementById("score").innerText = score + "/10";
+}
+</script>
+</body>
+</html>
